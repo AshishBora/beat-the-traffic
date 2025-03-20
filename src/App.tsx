@@ -393,8 +393,8 @@ function App() {
 
   return (
     <div className="App">
-      <h1 className="heading">Skip The Traffic</h1>
-      <p>Get an alert when the ETA is under your threshold.</p>
+      <h1 className="heading">Skip The Traffic!</h1>
+      <p className="subheading">Get an alert when the ETA is under your threshold.</p>
       <div className="container">
         <div className="input-container">
           {/* Origin input with search results dropdown */}
@@ -447,16 +447,25 @@ function App() {
 
           {/* Time threshold input */}
           <div className="threshold-container">
-            <label>
-              Time Threshold (minutes):
+            <div className="threshold-header">
+              <label>Time Threshold</label>
+              <div className="threshold-value">{threshold} min</div>
+            </div>
+            <div className="threshold-slider-container">
               <input
-                type="number"
-                className="threshold-input"
+                type="range"
+                className="threshold-slider"
                 value={threshold}
                 onChange={(e) => setThreshold(Number(e.target.value))}
                 min="1"
+                max="120"
+                step="1"
               />
-            </label>
+              <div className="threshold-labels">
+                <span>1 min</span>
+                <span>120 min</span>
+              </div>
+            </div>
           </div>
 
           {/* Monitoring control button */}
@@ -474,12 +483,18 @@ function App() {
           {showTestingMode && (
             <div className="testing-mode-container">
               <label className="testing-mode-toggle">
-                <input
-                  type="checkbox"
-                  checked={isTestingMode}
-                  onChange={(e) => setIsTestingMode(e.target.checked)}
-                />
-                Testing Mode (10s interval, 2 polls)
+                <div className="toggle-switch">
+                  <input
+                    type="checkbox"
+                    checked={isTestingMode}
+                    onChange={(e) => setIsTestingMode(e.target.checked)}
+                  />
+                  <span className="toggle-slider"></span>
+                </div>
+                <div className="toggle-label">
+                  <span>Testing Mode</span>
+                  <small>(10s interval, 2 polls)</small>
+                </div>
               </label>
             </div>
           )}
