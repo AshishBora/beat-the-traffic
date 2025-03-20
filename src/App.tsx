@@ -1,11 +1,12 @@
 /**
- * Main application component for the Beat The Traffic app.
+ * Main application component for the Skip The Traffic app.
  * This component provides a user interface for monitoring traffic conditions between two locations
  * using Google Maps API integration.
  */
 
 import { useState, useEffect, useRef } from 'react';
 import { GoogleMap, LoadScript, Polyline, Libraries } from '@react-google-maps/api';
+import { Analytics } from '@vercel/analytics/react';
 import './App.css';
 
 // Required Google Maps libraries for places and geometry functionality
@@ -544,6 +545,7 @@ function App() {
 
         </div>
       </div>
+      <Analytics />
     </div>
   );
 }
