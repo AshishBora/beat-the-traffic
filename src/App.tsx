@@ -14,7 +14,7 @@ const libraries: Libraries = ["places", "geometry"];
 // Default map container styling
 const mapContainerStyle = {
   width: '100%',
-  height: '400px'
+  height: '100%'
 };
 
 // Default center coordinates (San Francisco)
@@ -504,6 +504,13 @@ function App() {
           {/* Error message display */}
           {error && <div className="error-message">{error}</div>}
 
+          {/* Estimated time display */}
+          {routeDuration && (
+            <div className="eta-display">
+              <h2>ETA: {routeDuration ? `${Math.round(routeDuration / 60)} minutes` : 'Calculating...'}</h2>
+            </div>
+          )}
+
           {/* Google Maps component */}
           <LoadScript
             googleMapsApiKey={apiKey}
@@ -513,7 +520,7 @@ function App() {
               setError('Failed to load Google Maps. Please check your API key and try again.');
             }}
           >
-
+            <div className="map-container">
               <GoogleMap
                 mapContainerStyle={mapContainerStyle}
                 center={center}
@@ -532,14 +539,9 @@ function App() {
                   />
                 )}
               </GoogleMap>
+            </div>
           </LoadScript>
 
-          {/* Estimated time display */}
-          {routeDuration && (
-            <div className="eta-display">
-              <h2>Estimated Time: {routeDuration ? `${Math.round(routeDuration / 60)} minutes` : 'Calculating...'}</h2>
-            </div>
-          )}
         </div>
       </div>
     </div>
