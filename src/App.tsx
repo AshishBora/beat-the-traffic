@@ -63,6 +63,8 @@ function App() {
   const [showDestinationResults, setShowDestinationResults] = useState(false);
   // State for storing the monitoring interval ID
   const [monitoringInterval, setMonitoringInterval] = useState<number | null>(null);
+  // State for tracking remaining seconds until next update
+  const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
   // Refs for handling click outside search results
   const originRef = useRef<HTMLDivElement>(null);
   const destinationRef = useRef<HTMLDivElement>(null);
@@ -311,13 +313,19 @@ function App() {
     }
   };
 
+
   /**
    * Toggles the route monitoring state and handles periodic route checks
    */
   const toggleMonitoring = () => {
+    const polling_interval_sec = 30; // 30 seconds
+    const polling_interval = polling_interval_sec * 1000; // 30 seconds in milliseconds
+    // const polling_interval = 5 * 60 * 1000; // 5 minutes in milliseconds
+
     if (!isMonitoring) {
       // Start monitoring
       setIsMonitoring(true);
+      setRemainingSeconds(polling_interval_sec);
 
       // Check if we have valid origin/destination
       if (!origin || !destination) {
@@ -330,28 +338,42 @@ function App() {
       calculateRoute();
       processRouteDuration();
 
-      // const test_polling_interval = 30 * 1000; // 30 seconds in milliseconds
-      const polling_interval = 5 * 60 * 1000; // 5 minutes in milliseconds
-
       // Set up periodic route checks every 5 minutes
       const intervalId = setInterval(() => {
         calculateRoute();
         processRouteDuration();
-      },
-      polling_interval
-      );
+        setRemainingSeconds(polling_interval_sec); // Reset countdown
+      }, polling_interval);
 
       setMonitoringInterval(intervalId);
 
     } else {
       // Stop monitoring
       setIsMonitoring(false);
+      setRemainingSeconds(0);
       if (monitoringInterval) {
         clearInterval(monitoringInterval);
         setMonitoringInterval(null);
       }
     }
   };
+
+  // Effect to update countdown timer
+  useEffect(() => {
+    let countdownInterval: number | null = null;
+    
+    if (isMonitoring && remainingSeconds > 0) {
+      countdownInterval = window.setInterval(() => {
+        setRemainingSeconds(prev => prev - 1);
+      }, 1000);
+    }
+
+    return () => {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+      }
+    };
+  }, [isMonitoring, remainingSeconds]);
 
   return (
     <div className="App">
@@ -429,7 +451,7 @@ function App() {
               onClick={toggleMonitoring}
               disabled={!origin || !destination}
             >
-              {isMonitoring ? 'Stop Monitoring' : 'Start Monitoring'}
+              {isMonitoring ? `Stop Monitoring (${remainingSeconds}s)` : 'Start Monitoring'}
             </button>
           </div>
         </div>
