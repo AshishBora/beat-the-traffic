@@ -65,9 +65,14 @@ function App() {
   const [monitoringInterval, setMonitoringInterval] = useState<number | null>(null);
   // State for tracking remaining seconds until next update
   const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
+  // State for testing mode
+  const [isTestingMode, setIsTestingMode] = useState(false);
   // Refs for handling click outside search results
   const originRef = useRef<HTMLDivElement>(null);
   const destinationRef = useRef<HTMLDivElement>(null);
+
+  // Get environment variable for showing testing mode
+  const showTestingMode = import.meta.env.VITE_SHOW_TESTING_MODE === 'true';
 
   /**
    * Effect hook to handle clicks outside of search result dropdowns
@@ -318,10 +323,11 @@ function App() {
    * Toggles the route monitoring state and handles periodic route checks
    */
   const toggleMonitoring = () => {
-    const polling_interval_sec = 30; // 30 seconds
-    const polling_interval = polling_interval_sec * 1000; // 30 seconds in milliseconds
-    // const polling_interval = 5 * 60 * 1000; // 5 minutes in milliseconds
-
+    // Define polling intervals based on mode
+    const polling_interval_sec = isTestingMode ? 10 : 5 * 60; // 10 seconds for testing, 5 minutes for production
+    const polling_interval = polling_interval_sec * 1000;
+    const max_polls_per_toggle = isTestingMode ? 2 : 12;
+    
     if (!isMonitoring) {
       // Start monitoring
       setIsMonitoring(true);
@@ -338,11 +344,21 @@ function App() {
       calculateRoute();
       processRouteDuration();
 
+      let polls_completed = 0;
+
       // Set up periodic route checks every 5 minutes
       const intervalId = setInterval(() => {
         calculateRoute();
         processRouteDuration();
         setRemainingSeconds(polling_interval_sec); // Reset countdown
+        polls_completed++;
+        if (polls_completed >= max_polls_per_toggle) {
+          // Stop monitoring after max polls (to guard against someone leaving the app open)
+          setIsMonitoring(false);
+          setRemainingSeconds(0);
+          clearInterval(intervalId);
+          alert('Max polls reached. Stopping monitoring.');
+        }
       }, polling_interval);
 
       setMonitoringInterval(intervalId);
@@ -378,10 +394,9 @@ function App() {
   return (
     <div className="App">
       <h1 className="heading">Skip The Traffic</h1>
+      <p>Get an alert when the ETA is under your threshold.</p>
       <div className="container">
         <div className="input-container">
-          <p></p>
-          <p>Enter your origin and destination to start monitoring traffic conditions.</p>
           {/* Origin input with search results dropdown */}
           <div className="location-input-container" ref={originRef}>
             <input
@@ -451,9 +466,23 @@ function App() {
               onClick={toggleMonitoring}
               disabled={!origin || !destination}
             >
-              {isMonitoring ? `Stop Monitoring (${remainingSeconds}s)` : 'Start Monitoring'}
+              {isMonitoring ? `STOP MONITORING (${remainingSeconds}s)` : 'START MONITORING'}
             </button>
           </div>
+
+          {/* Testing mode toggle - only shown in development */}
+          {showTestingMode && (
+            <div className="testing-mode-container">
+              <label className="testing-mode-toggle">
+                <input
+                  type="checkbox"
+                  checked={isTestingMode}
+                  onChange={(e) => setIsTestingMode(e.target.checked)}
+                />
+                Testing Mode (10s interval, 2 polls)
+              </label>
+            </div>
+          )}
         </div>
 
         <div className="output-container">
