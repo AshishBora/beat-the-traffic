@@ -61,6 +61,8 @@ function App() {
   // States for controlling search results dropdowns visibility
   const [showOriginResults, setShowOriginResults] = useState(false);
   const [showDestinationResults, setShowDestinationResults] = useState(false);
+  // State for storing the monitoring interval ID
+  const [monitoringInterval, setMonitoringInterval] = useState<number | null>(null);
   // Refs for handling click outside search results
   const originRef = useRef<HTMLDivElement>(null);
   const destinationRef = useRef<HTMLDivElement>(null);
@@ -119,7 +121,7 @@ function App() {
           }
         );
         const data = await response.json();
-        console.log(`Places API Response for ${address}:`, data);
+        // console.log(`Places API Response for ${address}:`, data);
         if (!response.ok || !data.places || data.places.length === 0) {
           throw new Error(`Could not find place for: ${address}`);
         }
@@ -164,8 +166,8 @@ function App() {
       );
 
       const data = await response.json();
-      console.log('Routes API Response:', data);
-      
+      // console.log('Routes API Response:', data);
+
       if (!response.ok) {
         console.error('Routes API Error Response:', data);
         throw new Error(data.error?.message || 'Failed to calculate route');
@@ -177,7 +179,7 @@ function App() {
       }
 
       const route = data.routes[0];
-      
+
       // Parse duration string and convert to seconds
       const durationInSeconds = parseInt(route.duration.replace('s', ''));
       setRouteDuration(durationInSeconds);
@@ -237,7 +239,7 @@ function App() {
       );
 
       const data = await response.json();
-      
+
       if (!response.ok) {
         throw new Error(data.error?.message || 'Failed to search places');
       }
@@ -282,26 +284,82 @@ function App() {
   };
 
   /**
-   * Toggles the route monitoring state
-   * TODO: Implement actual monitoring logic
+   * Alert user about good travel time
+   * @param duration - Current route duration in seconds
+   */
+  const notifyGoodTravelTime = (duration: number) => {
+    const durationMinutes = Math.round(duration / 60);
+    alert(`Good Time to Travel! Current travel time is ${durationMinutes} minutes, which is under your ${threshold} minute threshold.`);
+  };
+
+  // process the route duration
+  const processRouteDuration = () => {
+    // Check if duration is less than threshold
+    if (routeDuration && (routeDuration / 60) < threshold) {
+      // Stop monitoring
+      setIsMonitoring(false);
+      if (monitoringInterval) {
+        clearInterval(monitoringInterval);
+        setMonitoringInterval(null);
+      }
+
+      // Alert user that travel time is good
+      notifyGoodTravelTime(routeDuration);
+    }
+    else {
+      console.log('Travel time still over the threshold. Current travel time is ' + routeDuration + ' seconds.');
+    }
+  };
+
+  /**
+   * Toggles the route monitoring state and handles periodic route checks
    */
   const toggleMonitoring = () => {
     if (!isMonitoring) {
+      // Start monitoring
       setIsMonitoring(true);
-      // Future implementation: Start monitoring logic
+
+      // Check if we have valid origin/destination
+      if (!origin || !destination) {
+        setError('Please enter both origin and destination');
+        setIsMonitoring(false);
+        return;
+      }
+
+      // Initial route calculation
+      calculateRoute();
+      processRouteDuration();
+
+      // const test_polling_interval = 30 * 1000; // 30 seconds in milliseconds
+      const polling_interval = 5 * 60 * 1000; // 5 minutes in milliseconds
+
+      // Set up periodic route checks every 5 minutes
+      const intervalId = setInterval(() => {
+        calculateRoute();
+        processRouteDuration();
+      },
+      polling_interval
+      );
+
+      setMonitoringInterval(intervalId);
+
     } else {
+      // Stop monitoring
       setIsMonitoring(false);
-      // Future implementation: Stop monitoring logic
+      if (monitoringInterval) {
+        clearInterval(monitoringInterval);
+        setMonitoringInterval(null);
+      }
     }
   };
 
   return (
     <div className="App">
+      <h1 className="heading">Skip The Traffic</h1>
       <div className="container">
-        <h1>Beat The Traffic</h1>
-        
-        {/* Location input section */}
         <div className="input-container">
+          <p></p>
+          <p>Enter your origin and destination to start monitoring traffic conditions.</p>
           {/* Origin input with search results dropdown */}
           <div className="location-input-container" ref={originRef}>
             <input
@@ -365,53 +423,58 @@ function App() {
           </div>
 
           {/* Monitoring control button */}
-          <button
-            className={`monitor-button ${isMonitoring ? 'active' : ''}`}
-            onClick={toggleMonitoring}
-            disabled={!origin || !destination}
-          >
-            {isMonitoring ? 'Stop Monitoring' : 'Start Monitoring'}
-          </button>
+          <div className="monitor-button-container">
+            <button
+              className={`monitor-button ${isMonitoring ? 'active' : ''}`}
+              onClick={toggleMonitoring}
+              disabled={!origin || !destination}
+            >
+              {isMonitoring ? 'Stop Monitoring' : 'Start Monitoring'}
+            </button>
+          </div>
         </div>
 
-        {/* Error message display */}
-        {error && <div className="error-message">{error}</div>}
+        <div className="output-container">
+          {/* Error message display */}
+          {error && <div className="error-message">{error}</div>}
 
-        {/* Google Maps component */}
-        <LoadScript
-          googleMapsApiKey={apiKey}
-          libraries={libraries}
-          onError={(error: Error) => {
-            console.error('Google Maps Load Error:', error);
-            setError('Failed to load Google Maps. Please check your API key and try again.');
-          }}
-        >
-          <GoogleMap
-            mapContainerStyle={mapContainerStyle}
-            center={center}
-            zoom={10}
-            onLoad={onMapLoad}
+          {/* Google Maps component */}
+          <LoadScript
+            googleMapsApiKey={apiKey}
+            libraries={libraries}
+            onError={(error: Error) => {
+              console.error('Google Maps Load Error:', error);
+              setError('Failed to load Google Maps. Please check your API key and try again.');
+            }}
           >
-            {/* Route polyline */}
-            {routePath.length > 0 && (
-              <Polyline
-                path={routePath}
-                options={{
-                  strokeColor: '#2196F3',
-                  strokeWeight: 8,
-                  strokeOpacity: 0.8
-                }}
-              />
-            )}
-          </GoogleMap>
-        </LoadScript>
 
-        {/* Estimated time display */}
-        {routeDuration && (
-          <div className="eta-display">
-            <h2>Estimated Time: {routeDuration ? `${Math.round(routeDuration / 60)} minutes` : 'Calculating...'}</h2>
-          </div>
-        )}
+              <GoogleMap
+                mapContainerStyle={mapContainerStyle}
+                center={center}
+                zoom={10}
+                onLoad={onMapLoad}
+              >
+                {/* Route polyline */}
+                {routePath.length > 0 && (
+                  <Polyline
+                    path={routePath}
+                    options={{
+                      strokeColor: '#2196F3',
+                      strokeWeight: 8,
+                      strokeOpacity: 0.8
+                    }}
+                  />
+                )}
+              </GoogleMap>
+          </LoadScript>
+
+          {/* Estimated time display */}
+          {routeDuration && (
+            <div className="eta-display">
+              <h2>Estimated Time: {routeDuration ? `${Math.round(routeDuration / 60)} minutes` : 'Calculating...'}</h2>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
