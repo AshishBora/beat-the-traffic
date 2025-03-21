@@ -292,16 +292,21 @@ function App() {
   };
 
   const notifyUser = (message: string) => {
-    // Play audio first, then show alert
-    const audio = new Audio('/sounds/notification.mp3');
-    audio.addEventListener('ended', () => {
-      alert(message);
-    }, { once: true });
-    audio.play().catch(error => {
-      console.error('Error playing notification sound:', error);
-      // If audio fails, just show the alert
-      alert(message);
-    });
+    // This is creating multiple audio plays and alerts
+    // TODO: Fix this
+    //
+    // // Play audio first, then show alert
+    // const audio = new Audio('/sounds/notification.mp3');
+    // audio.addEventListener('ended', () => {
+    //   alert(message);
+    // }, { once: true });
+    // audio.play().catch(error => {
+    //   console.error('Error playing notification sound:', error);
+    //   // If audio fails, just show the alert
+    //   alert(message);
+    // });
+
+    alert(message);
   };
   
   /**
