@@ -291,10 +291,9 @@ function App() {
     calculateRoute();
   };
 
-  // Memoized notification function to prevent multiple executions
   const notifyUser = (message: string) => {
-    const audio = new Audio('/sounds/notification.mp3');
     // Play audio first, then show alert
+    const audio = new Audio('/sounds/notification.mp3');
     audio.addEventListener('ended', () => {
       alert(message);
     }, { once: true });
