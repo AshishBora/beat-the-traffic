@@ -1,4 +1,5 @@
 /.DS_Store
+/sounds/.DS_Store
 /.env
 /.env.local
 /test.html

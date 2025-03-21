@@ -291,13 +291,27 @@ function App() {
     calculateRoute();
   };
 
+  // Memoized notification function to prevent multiple executions
+  const notifyUser = (message: string) => {
+    const audio = new Audio('/sounds/notification.mp3');
+    // Play audio first, then show alert
+    audio.addEventListener('ended', () => {
+      alert(message);
+    }, { once: true });
+    audio.play().catch(error => {
+      console.error('Error playing notification sound:', error);
+      // If audio fails, just show the alert
+      alert(message);
+    });
+  };
+  
   /**
    * Alert user about good travel time
    * @param duration - Current route duration in seconds
    */
   const notifyGoodTravelTime = (duration: number) => {
     const durationMinutes = Math.round(duration / 60);
-    alert(`Good Time to Travel! Current travel time is ${durationMinutes} minutes, which is under your ${threshold} minute threshold.`);
+    notifyUser(`Good Time to Travel! Current travel time is ${durationMinutes} minutes, which is under your ${threshold} minute threshold.`);
   };
 
   // process the route duration
@@ -347,7 +361,7 @@ function App() {
 
       let polls_completed = 0;
 
-      // Set up periodic route checks every 5 minutes
+      // Set up periodic route checks every polling_interval_sec
       const intervalId = setInterval(() => {
         calculateRoute();
         processRouteDuration();
@@ -358,7 +372,7 @@ function App() {
           setIsMonitoring(false);
           setRemainingSeconds(0);
           clearInterval(intervalId);
-          alert('Max polls reached. Stopping monitoring.');
+          notifyUser(`Max polls reached. Stopping monitoring.`);
         }
       }, polling_interval);
 
