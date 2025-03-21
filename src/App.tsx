@@ -52,7 +52,12 @@ function App() {
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   // State for time threshold in minutes
-  const [threshold, setThreshold] = useState(30);
+  const [threshold, setThreshold] = useState(() => {
+    const savedThreshold = localStorage.getItem('threshold');
+    return savedThreshold ? parseInt(savedThreshold) : 30;
+  });
+  // Ref to track current threshold value
+  const thresholdRef = useRef(threshold);
   // State for tracking if route monitoring is active
   const [isMonitoring, setIsMonitoring] = useState(false);
   // State for storing error messages
@@ -74,6 +79,12 @@ function App() {
 
   // Get environment variable for showing testing mode
   const showTestingMode = import.meta.env.VITE_SHOW_TESTING_MODE === 'true';
+
+  // Effect to save threshold to localStorage when it changes
+  useEffect(() => {
+    localStorage.setItem('threshold', threshold.toString());
+    thresholdRef.current = threshold;
+  }, [threshold]);
 
   /**
    * Effect hook to handle clicks outside of search result dropdowns
@@ -129,7 +140,6 @@ function App() {
           }
         );
         const data = await response.json();
-        // console.log(`Places API Response for ${address}:`, data);
         if (!response.ok || !data.places || data.places.length === 0) {
           throw new Error(`Could not find place for: ${address}`);
         }
@@ -155,11 +165,6 @@ function App() {
         units: 'METRIC'
       };
 
-      console.log('Routes API Request:', {
-        url: `https://routes.googleapis.com/directions/v2:computeRoutes?key=${apiKey}`,
-        body: requestBody
-      });
-
       // Call Routes API to get route information
       const response = await fetch(
         `https://routes.googleapis.com/directions/v2:computeRoutes?key=${apiKey}`,
@@ -174,7 +179,6 @@ function App() {
       );
 
       const data = await response.json();
-      // console.log('Routes API Response:', data);
 
       if (!response.ok) {
         console.error('Routes API Error Response:', data);
@@ -291,23 +295,21 @@ function App() {
     calculateRoute();
   };
 
-  const notifyUser = (message: string) => {
-    // This is creating multiple audio plays and alerts
-    // TODO: Fix this
-    //
-    // // Play audio first, then show alert
-    // const audio = new Audio('/sounds/notification.mp3');
-    // audio.addEventListener('ended', () => {
-    //   alert(message);
-    // }, { once: true });
-    // audio.play().catch(error => {
-    //   console.error('Error playing notification sound:', error);
-    //   // If audio fails, just show the alert
-    //   alert(message);
-    // });
-
-    alert(message);
-  };
+  // // This is creating multiple audio plays and alerts
+  // // TODO: Fix this
+  // //
+  // const notifyUserWithAudio = (message: string) => {
+  //   // Play audio first, then show alert
+  //   const audio = new Audio('/sounds/notification.mp3');
+  //   audio.addEventListener('ended', () => {
+  //     alert(message);
+  //   }, { once: true });
+  //   audio.play().catch(error => {
+  //     console.error('Error playing notification sound:', error);
+  //     // If audio fails, just show the alert
+  //     alert(message);
+  //   });
+  // };
   
   /**
    * Alert user about good travel time
@@ -315,25 +317,27 @@ function App() {
    */
   const notifyGoodTravelTime = (duration: number) => {
     const durationMinutes = Math.round(duration / 60);
-    notifyUser(`Good Time to Travel! Current travel time is ${durationMinutes} minutes, which is under your ${threshold} minute threshold.`);
+    alert(`Good Time to Travel! Current travel time is ${durationMinutes} minutes, which is under your ${thresholdRef.current} minute threshold.`);
   };
 
-  // process the route duration
+  // Process the route duration
   const processRouteDuration = () => {
     // Check if duration is less than threshold
-    if (routeDuration && (routeDuration / 60) < threshold) {
-      // Stop monitoring
-      setIsMonitoring(false);
-      if (monitoringInterval) {
-        clearInterval(monitoringInterval);
-        setMonitoringInterval(null);
-      }
-
-      // Alert user that travel time is good
+    if (routeDuration && (routeDuration / 60) < thresholdRef.current) {
+      stopMonitoring();
       notifyGoodTravelTime(routeDuration);
     }
     else {
       console.log('Travel time still over the threshold. Current travel time is ' + routeDuration + ' seconds.');
+    }
+  };
+
+  // Stop monitoring
+  const stopMonitoring = () => {
+    setIsMonitoring(false);
+    if (monitoringInterval) {
+      clearInterval(monitoringInterval);
+      setMonitoringInterval(null);
     }
   };
 
@@ -373,23 +377,14 @@ function App() {
         polls_completed++;
         if (polls_completed >= max_polls_per_toggle) {
           // Stop monitoring after max polls (to guard against someone leaving the app open)
-          setIsMonitoring(false);
-          setRemainingSeconds(0);
-          clearInterval(intervalId);
-          notifyUser(`Max polls reached. Stopping monitoring.`);
+          stopMonitoring();
+          alert(`Max polls reached. Stopping monitoring.`);
         }
       }, polling_interval);
-
       setMonitoringInterval(intervalId);
 
     } else {
-      // Stop monitoring
-      setIsMonitoring(false);
-      setRemainingSeconds(0);
-      if (monitoringInterval) {
-        clearInterval(monitoringInterval);
-        setMonitoringInterval(null);
-      }
+      stopMonitoring();
     }
   };
 
@@ -475,7 +470,11 @@ function App() {
                 type="range"
                 className="threshold-slider"
                 value={threshold}
-                onChange={(e) => setThreshold(Number(e.target.value))}
+                onChange={(e) => {
+                  const newValue = Number(e.target.value);
+                  setThreshold(newValue);
+                  console.log('New threshold value:', newValue);
+                }}
                 min="1"
                 max="120"
                 step="1"
