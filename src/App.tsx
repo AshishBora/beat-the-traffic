@@ -347,7 +347,7 @@ function App() {
    */
   const toggleMonitoring = () => {
     // Define polling intervals based on mode
-    const polling_interval_sec = isTestingMode ? 10 : 5 * 60; // 10 seconds for testing, 5 minutes for production
+    const polling_interval_sec = isTestingMode ? 5 : 5 * 60; // 10 seconds for testing, 5 minutes for production
     const polling_interval = polling_interval_sec * 1000;
     const max_polls_per_toggle = isTestingMode ? 2 : 12;
     
@@ -371,13 +371,17 @@ function App() {
 
       // Set up periodic route checks every polling_interval_sec
       const intervalId = setInterval(() => {
+        polls_completed++;
         calculateRoute();
         processRouteDuration();
         setRemainingSeconds(polling_interval_sec); // Reset countdown
-        polls_completed++;
+        
         if (polls_completed >= max_polls_per_toggle) {
-          // Stop monitoring after max polls (to guard against someone leaving the app open)
-          stopMonitoring();
+          // Clear the interval first to prevent any race conditions
+          clearInterval(intervalId);
+          setMonitoringInterval(null);
+          setIsMonitoring(false);
+          // Show alert after cleanup
           alert(`Max polls reached. Stopping monitoring.`);
         }
       }, polling_interval);
