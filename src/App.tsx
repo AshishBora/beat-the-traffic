@@ -69,8 +69,8 @@ function App() {
   const [showDestinationResults, setShowDestinationResults] = useState(false);
   // State for storing the monitoring interval ID
   const [monitoringInterval, setMonitoringInterval] = useState<number | null>(null);
-  // State for tracking remaining seconds until next update
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(0);
+  // State for monitoring end time
+  const [monitoringEndTime, setMonitoringEndTime] = useState<string | null>(null);
   // State for testing mode
   const [isTestingMode, setIsTestingMode] = useState(false);
   // Refs for handling click outside search results
@@ -337,7 +337,6 @@ function App() {
     }
   };
 
-
   /**
    * Toggles the route monitoring state and handles periodic route checks
    */
@@ -345,12 +344,16 @@ function App() {
     // Define polling intervals based on mode
     const polling_interval_sec = isTestingMode ? 5 : 5 * 60; // 10 seconds for testing, 5 minutes for production
     const polling_interval = polling_interval_sec * 1000;
-    const max_polls_per_toggle = isTestingMode ? 2 : 12;
+    const max_polls_per_toggle = isTestingMode ? 2 : 24;
     
     if (!isMonitoring) {
       // Start monitoring
       setIsMonitoring(true);
-      setRemainingSeconds(polling_interval_sec);
+
+      // Calculate and set monitoring end time (current time + 2 hours)
+      const endTime = new Date();
+      endTime.setHours(endTime.getHours() + 2);
+      setMonitoringEndTime(endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
       // Check if we have valid origin/destination
       if (!origin || !destination) {
@@ -370,7 +373,6 @@ function App() {
         polls_completed++;
         calculateRoute();
         processRouteDuration();
-        setRemainingSeconds(polling_interval_sec); // Reset countdown
         
         if (polls_completed >= max_polls_per_toggle) {
           // Clear the interval first to prevent any race conditions
@@ -380,7 +382,7 @@ function App() {
           // Play sound first, then show alert after a small delay
           playNotificationSound();
           setTimeout(() => {
-            alert(`Max polls reached. Stopping monitoring.`);
+            alert(`Reached time limit. Stopping monitoring.`);
           }, 1000);
         }
       }, polling_interval);
@@ -388,25 +390,9 @@ function App() {
 
     } else {
       stopMonitoring();
+      setMonitoringEndTime(null);
     }
   };
-
-  // Effect to update countdown timer
-  useEffect(() => {
-    let countdownInterval: number | null = null;
-    
-    if (isMonitoring && remainingSeconds > 0) {
-      countdownInterval = window.setInterval(() => {
-        setRemainingSeconds(prev => prev - 1);
-      }, 1000);
-    }
-
-    return () => {
-      if (countdownInterval) {
-        clearInterval(countdownInterval);
-      }
-    };
-  }, [isMonitoring, remainingSeconds]);
 
   return (
     <div className="App">
@@ -496,8 +482,13 @@ function App() {
               onClick={toggleMonitoring}
               disabled={!origin || !destination}
             >
-              {isMonitoring ? `STOP MONITORING (${remainingSeconds}s)` : 'START MONITORING'}
+              {isMonitoring ? 'STOP MONITORING' : 'START MONITORING'}
             </button>
+            {isMonitoring && monitoringEndTime && (
+              <div className="monitoring-end-time">
+                Will monitor till {monitoringEndTime}
+              </div>
+            )}
           </div>
 
           {/* Testing mode toggle - only shown in development */}
@@ -514,7 +505,7 @@ function App() {
                 </div>
                 <div className="toggle-label">
                   <span>Testing Mode</span>
-                  <small>(10s interval, 2 polls)</small>
+                  <small>(5s interval, 2 polls)</small>
                 </div>
               </label>
             </div>
