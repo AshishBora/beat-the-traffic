@@ -80,6 +80,14 @@ function App() {
   // Get environment variable for showing testing mode
   const showTestingMode = import.meta.env.VITE_SHOW_TESTING_MODE === 'true';
 
+  // Function to play notification sound
+  const playNotificationSound = () => {
+    const audio = new Audio('/sounds/notification.mp3');
+    audio.play().catch(error => {
+      console.error('Error playing notification sound:', error);
+    });
+  };
+
   // Effect to save threshold to localStorage when it changes
   useEffect(() => {
     localStorage.setItem('threshold', threshold.toString());
@@ -295,29 +303,17 @@ function App() {
     calculateRoute();
   };
 
-  // // This is creating multiple audio plays and alerts
-  // // TODO: Fix this
-  // //
-  // const notifyUserWithAudio = (message: string) => {
-  //   // Play audio first, then show alert
-  //   const audio = new Audio('/sounds/notification.mp3');
-  //   audio.addEventListener('ended', () => {
-  //     alert(message);
-  //   }, { once: true });
-  //   audio.play().catch(error => {
-  //     console.error('Error playing notification sound:', error);
-  //     // If audio fails, just show the alert
-  //     alert(message);
-  //   });
-  // };
-  
   /**
    * Alert user about good travel time
    * @param duration - Current route duration in seconds
    */
   const notifyGoodTravelTime = (duration: number) => {
     const durationMinutes = Math.round(duration / 60);
-    alert(`Good Time to Travel! Current travel time is ${durationMinutes} minutes, which is under your ${thresholdRef.current} minute threshold.`);
+    playNotificationSound();
+    // Delay the alert by 100ms to ensure sound plays first
+    setTimeout(() => {
+      alert(`Good Time to Travel! Current travel time is ${durationMinutes} minutes, which is under your ${thresholdRef.current} minute threshold.`);
+    }, 1000);
   };
 
   // Process the route duration
@@ -381,8 +377,11 @@ function App() {
           clearInterval(intervalId);
           setMonitoringInterval(null);
           setIsMonitoring(false);
-          // Show alert after cleanup
-          alert(`Max polls reached. Stopping monitoring.`);
+          // Play sound first, then show alert after a small delay
+          playNotificationSound();
+          setTimeout(() => {
+            alert(`Max polls reached. Stopping monitoring.`);
+          }, 1000);
         }
       }, polling_interval);
       setMonitoringInterval(intervalId);
