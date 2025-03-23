@@ -88,8 +88,7 @@ export const useRouteMonitoring = ({
     }
 
     // Calculate the route duration for the first time and get the ETA
-    // If ETA is under the threshold, stop monitoring and handle the good travel time
-    // Otherwise, set the monitoring interval to check the route every polling_interval_sec
+    // If ETA is under the threshold, stop monitoring and call the Good Travel Time Callback and return
     console.log('Checking route duration for the first time...');
     calculateRoute();
     console.log('Route duration: ', routeDuration, ' seconds');
@@ -105,11 +104,11 @@ export const useRouteMonitoring = ({
     endTime.setHours(endTime.getHours() + 2);
     setMonitoringEndTime(endTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
-    // Make sure to stop any polling that might be happening
+    // Make sure to stop any existing polling.
     console.log('Stopping any ongoing polling...');
     stopPolling();
 
-    // Start polling for the route every polling_interval_sec
+    // Start polling Google Maps API every polling_interval_sec.
     const polling_interval = polling_interval_sec * 1000;
     const intervalId = setInterval(() => {
       calculateRoute();
@@ -125,10 +124,12 @@ export const useRouteMonitoring = ({
       }
     }, polling_interval);
     console.log('Started polling every ', polling_interval_sec, ' seconds. Polling intervalID: ', intervalId);
-    console.log('Copying intervalID: ', intervalId, ' to monitoringIntervalId for persistence. We will use this to stop the polling later.');
-    console.log('current monitoringIntervalId: ', monitoringIntervalIdRef.current);
+
+    // Copy the intervalID to the monitoringIntervalIdRef for persistence. We will use this to stop the polling later.
+    console.log('Copying intervalID: ', intervalId, ' to monitoringIntervalId.');
+    console.log('Current monitoringIntervalId: ', monitoringIntervalIdRef.current);
     monitoringIntervalIdRef.current = intervalId;
-    console.log('Copied intervalID: ', intervalId, ' to monitoringIntervalId. Now monitoringIntervalId: ', monitoringIntervalIdRef.current);
+    console.log('New monitoringIntervalId: ', monitoringIntervalIdRef.current);
   }
 
   const toggleMonitoring = () => {

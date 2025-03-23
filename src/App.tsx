@@ -66,13 +66,6 @@ function App() {
     }
   }
 
-  // Function to play notification sound
-  const playNotificationSound = () => {
-    const audio = new Audio('/sounds/notification.mp3');
-    audio.play().catch(error => {
-      console.error('Error playing notification sound:', error);
-    });
-  };
 
   // Effect to save threshold to localStorage when it changes
   useEffect(() => {
@@ -141,6 +134,14 @@ function App() {
     }
   };
 
+  // Function to play notification sound
+  const playNotificationSound = () => {
+    const audio = new Audio('/sounds/notification.mp3');
+    audio.play().catch(error => {
+      console.error('Error playing notification sound:', error);
+    });
+  };
+  
   const notifyWithSoundAndAlertMessage = (message: string) => {
     playNotificationSound();
     // Delay the alert by 1000ms to ensure sound plays first
@@ -278,20 +279,18 @@ function App() {
           </div>
 
           {/* Monitoring control button */}
-          <div className="monitor-button-container">
-            <button
-              className={`monitor-button ${isMonitoring ? 'active' : ''}`}
-              onClick={toggleMonitoring}
-              // disabled={!origin || !destination}
-            >
-              {isMonitoring ? 'STOP MONITORING' : 'START MONITORING'}
-            </button>
-            {isMonitoring && monitoringEndTime && (
-              <div className="monitoring-end-time">
-                Will monitor till {monitoringEndTime}
-              </div>
-            )}
-          </div>
+          <button
+            className={`monitor-button ${isMonitoring ? 'active' : ''}`}
+            onClick={toggleMonitoring}
+            // disabled={!origin || !destination}
+          >
+            {isMonitoring ? 'STOP MONITORING' : 'START MONITORING'}
+          </button>
+          {isMonitoring && monitoringEndTime && (
+            <div className="monitoring-end-time">
+              Will monitor till {monitoringEndTime}
+            </div>
+          )}
 
           {/* Testing mode toggle - only shown in development */}
           {isDebugModeEnabled && (
