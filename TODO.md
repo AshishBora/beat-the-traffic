@@ -7,7 +7,6 @@
 3. Ads?
 
 
-
 ## Features
 1. Push Notifications:
 \
@@ -15,7 +14,7 @@
 Prompt: Add an option for the user to select notification method. Based on the user's choice, we want to send only that type of notification to the user. The current alerting method should be the default option. This UI element should only be exposed in testing mode. There should be two options: 
 
     1. alert with sound: this is the current implementation
-    2. push notifications sent to the user's device (should work in Chrome, Firefox, and Safari. Make sure it works on web, android, and iOS. 
+    2. push notifications sent to the user's device (should work in Chrome, Firefox, and Safari). Make sure it works on web, android, and iOS. 
 
 2. Show “time when last checked”
 3. Show “will check again in X minutes"
