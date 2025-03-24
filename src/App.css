@@ -266,11 +266,12 @@
 .monitor-button {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  align-items: center;
   padding: 15px 20px;
   width: 90%;
   margin: 0 auto;
   text-align: center;
-
   font-size: 1.0rem;
   font-weight: 600;
   background-color: #4CAF50;
