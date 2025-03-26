@@ -29,3 +29,10 @@ Prompt: Add an option for the user to select notification method. Based on the u
 7. Direct Input: Allow users to directly input the time threshold (e.g., by clicking on "30 min" and typing a number) in addition to using the slider. This provides more precision.
 
 8. Show last monitored ETAs as a list / graph
+
+
+## Codebase:
+
+1. Extract out a LocationSearch component
+2. Extract out a MapComponent
+3. Extract out a notificationService
