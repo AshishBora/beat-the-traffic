@@ -6,7 +6,6 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { GoogleMap, LoadScript, Polyline, Libraries } from '@react-google-maps/api';
-import { Analytics } from '@vercel/analytics/react';
 import { mapsService } from './services/mapsService';
 import { useRouteMonitoring } from './hooks/useRouteMonitoring';
 import { Place } from './types/Place';
@@ -357,7 +356,6 @@ function App() {
 
         </div>
       </div>
-      <Analytics />
     </div>
   );
 }
